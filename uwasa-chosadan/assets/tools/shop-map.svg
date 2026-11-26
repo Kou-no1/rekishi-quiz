@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 230" role="img" aria-label="工作会の受付列は左のパン店の前を通り、右の紙店に続く"><rect width="620" height="230" fill="#e3e6d6"/><rect x="20" y="18" width="280" height="115" rx="7" fill="#ffe1a8" stroke="#a18355" stroke-width="3"/><rect x="320" y="18" width="280" height="115" rx="7" fill="#c1e7ec" stroke="#648c96" stroke-width="3"/><g font-family="sans-serif" text-anchor="middle" fill="#233f43">
+  <g font-size="14" aria-hidden="true">
+    <text x="124" y="52">つき</text>
+    <text x="424" y="52">ほし</text><text x="484" y="52">かみてん</text>
+  </g>
+  <g font-size="24" font-weight="bold">
+    <text x="160" y="80" textLength="96" lengthAdjust="spacingAndGlyphs">月のパン</text>
+    <text x="460" y="80" textLength="96" lengthAdjust="spacingAndGlyphs">星の紙店</text>
+  </g>
+</g>
+<path d="M43 167h415v-46" fill="none" stroke="#29718a" stroke-width="8" stroke-linecap="round" stroke-dasharray="4 13"/><path d="m442 130 16-24 16 24" fill="#29718a"/><g text-anchor="middle" font-family="sans-serif" fill="#22454f">
+  <g font-size="12" aria-hidden="true">
+    <text x="170" y="190">ゆか</text><text x="210" y="190">あお</text>
+    <text x="250" y="190">しるし</text><text x="310" y="190">こうさくかい</text>
+    <text x="380" y="190">うけつけ</text><text x="430" y="190">つづ</text>
+  </g>
+  <text x="310" y="215" font-size="20" textLength="300" lengthAdjust="spacingAndGlyphs">床の青い印が工作会の受付へ続く</text>
+</g>
+</svg>
