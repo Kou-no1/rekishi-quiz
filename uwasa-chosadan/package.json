@@ -1,0 +1,16 @@
+{
+  "name": "uwasa-chosadan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "precache": "node scripts/precache.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/tools-browser.mjs && node tests/learning-browser.mjs && node tests/ruby-browser.mjs && node tests/pwa-browser.mjs",
+    "check:offline": "node scripts/precache.mjs --check"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

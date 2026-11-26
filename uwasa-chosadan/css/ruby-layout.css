@@ -1,0 +1,8 @@
+/* Only the English subtitle is hidden on narrow screens. Keep the town name visible. */
+.hq-label > .read-text {
+  display: inline;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
