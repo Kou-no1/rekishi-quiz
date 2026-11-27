@@ -20,6 +20,7 @@
     ([id, name, reading, era, brief, bio]) => ({ id, name, reading, era, brief, bio })
   );
   const people = new Map(figures.map((f) => [f.id, f]));
+  const allScope = Math.max(...people.keys());
   const questions = packs
     .flatMap((p) => p.questions)
     .map(
@@ -51,6 +52,57 @@
     );
   const bank = new Map(questions.map((q) => [q.id, q]));
   const sources = Object.assign({}, ...packs.map((p) => p.sources));
+  const warlords = [
+    121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 20, 21, 22, 46, 47, 63, 95, 97, 98,
+    99,
+  ];
+  const warlordSet = new Set(warlords);
+  const courses = new Map([
+    [
+      'sengoku',
+      {
+        id: 'sengoku',
+        title: '戦国武将列伝',
+        figures: warlords,
+        cover: [121, 124],
+        introduction:
+          '伊達・毛利・島津から立花・今川・北条まで。合戦、築城、領国経営、外交を手がかりに、各地の武将の選択を読み解こう。',
+        questions: questions.filter(
+          (q) =>
+            q.id.startsWith('sg') ||
+            (['室町', '安土桃山'].includes(q.era) && warlordSet.has(q.people[0]))
+        ),
+      },
+    ],
+    [
+      'hanawa',
+      {
+        id: 'hanawa',
+        title: '塙保己一の探究',
+        figures: [96],
+        cover: [96],
+        introduction:
+          '本庄・児玉に生まれた塙保己一は、どうやって古い本を集め、後の世に届けたのだろう。写本の読み比べや木版での出版までたどろう。',
+        questions: questions.filter((q) => q.people.includes(96)),
+      },
+    ],
+  ]);
+  // The redraw sheets contain original IDs 1–74, followed by new IDs 121–132.
+  // The middle cohort retains its earlier illustrations and separate Wada Ei full portrait.
+  function figureArt(id, full = false) {
+    if (!people.has(id)) return null;
+    if (id <= 74 || (id >= 121 && id <= 132)) {
+      const index = id <= 74 ? id - 1 : 74 + id - 121;
+      return {
+        src: './game/art-v3/plate-' + Math.floor(index / 9) + (full ? '-full.webp' : '-faces.webp'),
+        cell: index % 9,
+      };
+    }
+    if (!full) return { src: './game/portraits/' + id + '.webp' };
+    if (id === 107) return { src: './game/folios/107.webp' };
+    const index = id - 75 - (id > 107 ? 1 : 0);
+    return { src: './game/folios/' + Math.floor(index / 9) + '.webp', cell: index % 9 };
+  }
   const stamps = [
     {
       id: 'sanada',
@@ -312,7 +364,7 @@
       ...[...fresh, ...review].filter((q) => !ids.has(q.id)).slice(0, n - selected.length),
     ]);
   }
-  function legacyQuestion(f, mode, scope = 120) {
+  function legacyQuestion(f, mode, scope = allScope) {
     const eligible = figures.filter((person) => person.id <= scope);
     const rivals = eligible.filter((x) => x.id !== f.id && x.era === f.era);
     const options = [
@@ -341,6 +393,9 @@
   globalThis.Rekishi = {
     eras,
     levels,
+    allScope,
+    courses,
+    figureArt,
     people,
     figures,
     questions,

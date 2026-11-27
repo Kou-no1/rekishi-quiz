@@ -5,7 +5,7 @@ import { runInContext, createContext } from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const entries = ['../index.html', '../rekishi-jinbutsu-quiz.html'];
-const scripts = entry => [...read(entry).matchAll(/<script\s+src=["']\.\/game\/([^"']+)["']/g)].map(match => match[1]);
+const scripts = entry => [...read(entry).matchAll(/<script\s+src=["']\.\/game\/([^"']+)["']/g)].map(match => match[1].split('?')[0]);
 const bootScripts = scripts(entries[0]);
 assert.deepEqual(bootScripts, scripts(entries[1]), 'The two public entry points must load the same app.');
 const coreIndex = bootScripts.indexOf('core.js');
@@ -40,14 +40,14 @@ const integerIndex = (value,n) => Number.isInteger(value) && value >= 0 && value
 const sourceUrl = value => ['https:','http:'].includes(new URL(value).protocol);
 const parts = ['choice','source','compare','order'];
 
-assert.equal(game.questions.length,740,'Authored questions');
-assert.equal(game.figures.length,120,'Roster size');
+assert.equal(game.questions.length,825,'Authored questions');
+assert.equal(game.figures.length,132,'Roster size');
 assert.equal(game.bank.size,game.questions.length,'Question IDs must be unique');
 assert.equal(game.people.size,game.figures.length,'Figure IDs must be unique');
 unique(game.figures.map(f=>f.name),'Every figure needs a distinct name');
 unique(game.questions.map(q=>q.prompt),'Repeated question wording');
 unique(packs.flatMap(p=>Object.keys(p.sources)),'Source keys must not overwrite other packs');
-sameSet(game.figures.map(f=>f.id),Array.from({length:120},(_,i)=>i+1),'Stable roster IDs 1–120');
+sameSet(game.figures.map(f=>f.id),Array.from({length:132},(_,i)=>i+1),'Stable roster IDs 1–132');
 const coverage=new Set();
 for (const f of game.figures) {
   assert.ok(game.eras.includes(f.era) && [f.name,f.reading,f.brief,f.bio].every(s=>typeof s==='string' && s.trim()),'Incomplete figure ' + f.id);
@@ -84,9 +84,34 @@ sameSet(game.questions.map(q=>q.kind),parts,'All four play formats need content'
 
 // Content budgets are design targets shared by the packs.
 const eraBudget = {弥生:36,飛鳥:52,奈良:46,平安:68,鎌倉:90,室町:76,安土桃山:76,江戸:98,明治:94,大正:50,昭和:54};
-assert.deepEqual(countBy(game.questions,'era'),eraBudget,'Budgets by era');
-assert.deepEqual(countBy(game.questions,'difficulty'),{1:180,2:220,3:200,4:140},'Budgets by difficulty');
+const original=game.questions.filter(q=>!q.id.startsWith('sg') && !q.id.startsWith('hw'));
+assert.deepEqual(countBy(original,'era'),eraBudget,'Budgets by era');
+assert.deepEqual(countBy(original,'difficulty'),{1:180,2:220,3:200,4:140},'Budgets by difficulty');
 
+// Topic pools refer to the same question IDs as the main bank, preserving awarded XP.
+const hanawa=game.courses.get('hanawa'), warlords=game.courses.get('sengoku');
+assert.equal(hanawa.questions.length,30);
+assert.ok(hanawa.questions.every(q=>q.people.includes(96) && game.bank.get(q.id)===q));
+assert.equal(hanawa.questions.filter(q=>q.id.startsWith('hw')).length,25);
+assert.equal(warlords.questions.filter(q=>q.id.startsWith('sg')).length,60);
+for(const id of Array.from({length:12},(_,n)=>121+n)){
+  assert.ok(warlords.figures.includes(id));
+  assert.equal(warlords.questions.filter(q=>q.people[0]===id && q.id.startsWith('sg')).length,5);
+}
+assert.equal(game.allScope,132);
+for(const f of game.figures){
+  for(const full of [true,false]){
+    const art=game.figureArt(f.id,full);
+    if(f.id<=74 || f.id>=121){
+      const slot=f.id<=74?f.id-1:74+f.id-121;
+      assert.equal(art.src,'./game/art-v3/plate-'+Math.floor(slot/9)+(full?'-full.webp':'-faces.webp'));
+      assert.equal(art.cell,slot%9);
+    }
+    const bytes=readFileSync(new URL('../'+art.src,import.meta.url));
+    assert.equal(bytes.toString('ascii',0,4),'RIFF',art.src);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',art.src);
+  }
+}
 const day = 24*60*60*1000;
 const start = Date.UTC(2026,10,27);
 for(const difficulty of [1,2,3,4]) {
@@ -175,7 +200,7 @@ for(const era of [null,...game.eras])for(const level of [0,1,2,3,4]){
 const all=game.freshProfile();
 let t=start;
 for(const q of game.questions)game.record(all,q,true,t++);
-assert.equal(game.stats(all).total,740);
+assert.equal(game.stats(all).total,825);
 sameSet(all.collected,game.people.keys(),'Full campaign unlocks all people');
 sameSet(all.titles,game.titles.map(x=>x.id),'Full campaign unlocks all titles');
 sameSet(all.stamps,game.stamps.map(x=>x.id),'Full campaign unlocks every crest/stamp');
@@ -221,7 +246,7 @@ console.log('OK',game.questions.length+'問',game.figures.length+'人',Object.ke
   game.titles.length+'称号',game.stamps.length+'紋・印',JSON.stringify(countBy(game.questions,'kind')));
 
 // A selected school range also applies to distractors, including single-person filters.
-for (const limit of [42,56,74,120]) {
+for (const limit of [42,56,74,120,game.allScope]) {
   const eligible = game.figures.filter(f => f.id <= limit);
   const deeds = new Set(eligible.map(f => f.brief));
   const names = new Set(eligible.map(f => f.name));

@@ -15,8 +15,6 @@
     const d = C.load();
     return d.profiles[d.active];
   };
-  const photo = (id) =>
-    id <= 74 ? './game/thumbs/' + id + '.webp' : './game/portraits/' + id + '.webp';
   const avatar = (p) => './game/art/avatar-' + (p.hair * 3 + p.color) + '.webp';
   const typeNames = {
     choice: '四択・三択',
@@ -46,14 +44,37 @@
     '</button>';
   const readerName = (f) =>
     E(f.name) + (current().ruby ? ' <small class="reading">' + E(f.reading) + '</small>' : '');
-  const figureImage = (id, cls = '', title = '') =>
-    '<img loading="lazy" decoding="async" class="' +
-    cls +
-    '" src="' +
-    photo(id) +
-    '" alt="' +
-    E(title) +
-    '">';
+  function figureImage(id, cls = '', alt = '', full = false) {
+    const art = C.figureArt(id, full);
+    if (!art) return '';
+    if (art.cell === undefined) {
+      return (
+        '<img loading="lazy" decoding="async" class="' +
+        E(cls) +
+        '" src="' +
+        art.src +
+        '" alt="' +
+        E(alt) +
+        '">'
+      );
+    }
+    const access = alt ? 'role="img" aria-label="' + E(alt) + '"' : 'aria-hidden="true"';
+    const x = (art.cell % 3) * 50,
+      y = Math.floor(art.cell / 3) * 50;
+    return (
+      '<span ' +
+      access +
+      ' class="art-cell ' +
+      E(cls) +
+      '" style="background-image:url(' +
+      art.src +
+      ');background-position:' +
+      x +
+      '% ' +
+      y +
+      '%"></span>'
+    );
+  }
   const label = (t) => '<span class="tag">' + E(t) + '</span>';
   const count = (n) => new Intl.NumberFormat('ja-JP').format(n);
   const speak = (t) => {
@@ -66,7 +87,7 @@
       day: 'numeric',
       weekday: 'short',
     }).format(new Date());
-  let prefs = { eras: [], tier: 0, scope: 120, amount: 5, mode: 'bank', person: 0 };
+  let prefs = { eras: [], tier: 0, scope: C.allScope, amount: 5, mode: 'bank', person: 0 };
   let dict = { era: 'すべて', filter: 'すべて', query: '' },
     filterStamp = 'すべて',
     round = null,
@@ -178,7 +199,7 @@
   function home() {
     const p = current(),
       s = C.stats(p);
-    const feature = [107, 86, 95, 112].map((id) => C.people.get(id)).filter(Boolean);
+    const feature = [20, 10, 86, 112].map((id) => C.people.get(id)).filter(Boolean);
     const next = C.titles.find((t) => !p.titles.includes(t.id));
     const resume =
       round && !round.finished
@@ -250,6 +271,7 @@
         '<div class="homegrid"><div>' +
         hero +
         h('クイズを選ぶ', shortcuts) +
+        h('テーマ別の探究', courseCards()) +
         h(
           '注目の人物',
           '<div class="peoplegrid featured">' +
@@ -269,13 +291,105 @@
       'ホーム'
     );
   }
+  const courseTiers = new Map();
+  function courseCards() {
+    return (
+      '<div class="course-grid">' +
+      Array.from(
+        C.courses.values(),
+        (c) =>
+          '<a class="course-card ' +
+          c.id +
+          '" href="#course/' +
+          c.id +
+          '"><div><small>' +
+          (c.id === 'hanawa' ? '本庄・児玉' : '全国の武将') +
+          '</small><h3>' +
+          E(c.title) +
+          '</h3><span>' +
+          c.questions.length +
+          '問 ' +
+          I('chev', 13) +
+          '</span></div>' +
+          '<div class="course-faces" aria-hidden="true">' +
+          c.cover.map((id) => figureImage(id, 'course-face')).join('') +
+          '</div></a>'
+      ).join('') +
+      '</div>'
+    );
+  }
+  function coursePage(key) {
+    const c = C.courses.get(key);
+    if (!c) return setup();
+    const p = current(),
+      tier = courseTiers.get(key) || 0;
+    const pool = c.questions.filter((q) => !tier || q.difficulty === tier);
+    const cleared = c.questions.filter((q) => p.records[q.id]?.correctAt).length;
+    const lengths = [...new Set([5, 10, pool.length].filter((n) => n > 0 && n <= pool.length))];
+    const buttons = lengths
+      .map(
+        (n, i) =>
+          '<button class="' +
+          (i === 0 ? 'primary' : 'outline') +
+          '" data-act="course-start" data-val="' +
+          n +
+          '">' +
+          (n === pool.length ? '全' : '') +
+          n +
+          '問に挑戦 ' +
+          I('arrow', 15) +
+          '</button>'
+      )
+      .join('');
+    const settings =
+      '<div class="paper settings course-play">' +
+      block('難易度', C.levels.map((v, i) => chip(v, tier === i, 'course-level', i)).join('')) +
+      '<div class="course-start"><b>' +
+      pool.length +
+      '問が対象</b><div class="end-actions">' +
+      buttons +
+      '</div></div></div>';
+    const roster = c.figures.map((id) => personTile(C.people.get(id), p)).join('');
+    return shell(
+      '<a class="textlink" href="#home">' +
+        I('back', 15) +
+        ' ホーム</a>' +
+        '<section class="course-intro ' +
+        key +
+        '"><div><h1>' +
+        E(c.title) +
+        '</h1><p>' +
+        E(c.introduction) +
+        '</p>' +
+        '<small>正解した問題　' +
+        cleared +
+        ' / ' +
+        c.questions.length +
+        '問</small>' +
+        '<progress aria-label="このコースで正解した問題" value="' +
+        cleared +
+        '" max="' +
+        c.questions.length +
+        '"></progress></div>' +
+        '<div class="course-portraits" aria-hidden="true">' +
+        c.cover.map((id) => figureImage(id, 'course-face')).join('') +
+        '</div></section>' +
+        settings +
+        h(
+          key === 'hanawa' ? '人物カード' : '登場する武将',
+          '<div class="peoplegrid course-roster">' + roster + '</div>'
+        ),
+      'setup',
+      c.title
+    );
+  }
   function filterPool(f = prefs) {
     return C.questions.filter(
       (q) =>
         (!f.person || q.people.includes(f.person)) &&
         (!f.eras.length || f.eras.includes(q.era)) &&
         (!f.tier || q.difficulty === f.tier) &&
-        (f.scope === 120 || (q.people.length > 0 && q.people.every((id) => id <= f.scope)))
+        (f.scope === C.allScope || (q.people.length > 0 && q.people.every((id) => id <= f.scope)))
     );
   }
   function legacyPool(f = prefs) {
@@ -319,7 +433,7 @@
       block(
         '人物の範囲',
         [
-          [120, 'すべての人物'],
+          [C.allScope, 'すべての人物'],
           [42, '小6基本・42人'],
           [56, '小学＋α・56人'],
           [74, '旧版全員・74人'],
@@ -359,7 +473,9 @@
       I('arrow', 16) +
       '</button></div></div>';
     return shell(
-      head('クイズを選ぶ', '好きな時代、学んだ範囲、問いの難しさを組み合わせられます。') + form,
+      head('クイズを選ぶ', '好きな時代、学んだ範囲、問いの難しさを組み合わせられます。') +
+        courseCards() +
+        form,
       'setup',
       'クイズ'
     );
@@ -412,23 +528,7 @@
     );
   }
   function folio(f) {
-    if (f.id <= 74 || f.id === 107) {
-      const src = f.id === 107 ? './game/folios/107.webp' : './images/' + f.id + '.png';
-      return '<img class="folio" src="' + src + '" alt="' + E(f.name) + 'の人物イラスト">';
-    }
-    const index = f.id - 75 - (f.id > 107 ? 1 : 0),
-      cell = index % 9;
-    return (
-      '<span role="img" aria-label="' +
-      E(f.name) +
-      'の人物イラスト" class="folio sheet" style="background-image:url(./game/folios/' +
-      Math.floor(index / 9) +
-      '.webp);background-position:' +
-      (cell % 3) * 50 +
-      '% ' +
-      Math.floor(cell / 3) * 50 +
-      '%"></span>'
-    );
+    return figureImage(f.id, 'folio', f.name + 'の人物イラスト', true);
   }
   function detail(id) {
     const f = C.people.get(+id),
@@ -448,7 +548,7 @@
         'のイラストを大きく見る">' +
         folio(f) +
         '</button>' +
-        '<small>人物イラストは創作です</small></div><div>' +
+        '<small>創作人物画　ちゃっぴー（ChatGPT）</small></div><div>' +
         label(f.era) +
         '<h1>' +
         readerName(f) +
@@ -464,7 +564,16 @@
         f.id +
         '">この人物に挑戦 ' +
         I('arrow', 16) +
-        '</button></div></div>' +
+        '</button>' +
+        (f.id === 96
+          ? link(
+              'course/hanawa',
+              '塙保己一の全' + C.courses.get('hanawa').questions.length + '問へ'
+            )
+          : C.courses.get('sengoku').figures.includes(f.id)
+            ? link('course/sengoku', '戦国武将列伝へ')
+            : '') +
+        '</div></div>' +
         h(
           'つながりのある人物',
           '<div class="peoplegrid featured">' +
@@ -682,7 +791,7 @@
   const resolveQ = (key) => {
     if (key.startsWith('base:')) {
       const [, id, mode, scope] = key.split(':');
-      return C.legacyQuestion(C.people.get(+id), mode, Number(scope) || 120);
+      return C.legacyQuestion(C.people.get(+id), mode, Number(scope) || C.allScope);
     }
     return C.bank.get(key);
   };
@@ -1177,6 +1286,9 @@
     const [path, val] = route().split('/');
     let out;
     switch (path) {
+      case 'course':
+        out = coursePage(val);
+        break;
       case 'setup':
         out = setup();
         break;
@@ -1222,6 +1334,23 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act,
       v = b.dataset.val;
+    if (a === 'course-level' || a === 'course-start') {
+      const key = route().split('/')[1],
+        course = C.courses.get(key);
+      if (!course) return;
+      if (a === 'course-level') {
+        courseTiers.set(key, Number(v));
+        render();
+      } else {
+        const tier = courseTiers.get(key) || 0,
+          pool = course.questions.filter((q) => !tier || q.difficulty === tier);
+        begin(
+          C.sample(pool, Number(v), current()).map((q) => q.id),
+          course.title
+        );
+      }
+      return;
+    }
     if (a === 'set-era') {
       if (v === 'すべて') prefs.eras = [];
       else if (prefs.eras.includes(v)) prefs.eras = prefs.eras.filter((x) => x !== v);
@@ -1287,7 +1416,7 @@
       render();
     }
     if (a === 'person-quiz') {
-      prefs = { ...prefs, mode: 'bank', person: +v, scope: 120, tier: 0, eras: [] };
+      prefs = { ...prefs, mode: 'bank', person: +v, scope: C.allScope, tier: 0, eras: [] };
       nav('setup');
     }
     if (a === 'stamp-quiz') {
