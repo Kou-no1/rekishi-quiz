@@ -247,7 +247,7 @@ function catalog() {
       : solved
         ? '次の調査を始める'
         : '最初の調査を始める') +
-    '</button></div><button class="guide-tag" id="guide" title="ナギの調査ガイド">' +
+    '</button><button type="button" class="mb-share" data-share-url="https://manabitane.jp/rekishi-quiz/uwasa-chosadan/" data-share-title="うわさ調査団" data-share-kind="material" hidden>この教材を共有</button></div><button class="guide-tag" id="guide" title="ナギの調査ガイド">' +
     icon('message', 14) +
     '案内役 ナギ</button></section><section class="catalog" id="catalog"><div class="catalog-head"><div class="section-title">' +
     icon('folder', 27) +

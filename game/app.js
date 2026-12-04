@@ -270,6 +270,7 @@
       resume +
         '<div class="homegrid"><div>' +
         hero +
+        '<button type="button" class="mb-share" data-share-url="https://manabitane.jp/rekishi-quiz/" data-share-title="れきし人物クイズ" data-share-kind="material" hidden>この教材を共有</button>' +
         h('クイズを選ぶ', shortcuts) +
         h('テーマ別の探究', courseCards()) +
         h(
